@@ -82,7 +82,14 @@ Sources used:
 
 - **IOPowerSources** — percentage, AC status, internal-battery presence
 - **AppleSmartBattery** (IOKit) — charger details, temperature, voltage,
-  amperage, capacities, serial
+  amperage, capacities, serial. Capacity keys (`AppleRawCurrentCapacity`,
+  `AppleRawMaxCapacity`, `DesignCapacity`) are read at the top level first and
+  fall back to the nested `BatteryData` dictionary, which is the only place
+  newer firmware publishes them (M4 Max / macOS 27; `IORegistry.batteryInt`).
+- **IOHIDEventSystem "gas gauge battery" sensors** (private API,
+  `BatteryThermalSensor.swift`) — temperature fallback when `AppleSmartBattery`
+  omits `Temperature`; the hottest sensor is used. The Info panel shows "—"
+  when neither source is available.
 - **system_profiler SPPowerDataType** — Apple's reported "Maximum Capacity %"
 
 ### SystemMonitor
