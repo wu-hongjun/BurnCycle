@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Battery charge, full-charge capacity and design capacity no longer read
+  0 mAh on Macs whose battery firmware publishes these values only inside the
+  nested `BatteryData` dictionary (seen on an M4 Max running macOS 27). Because
+  full-charge capacity read 0, History entries were silently skipped on these
+  machines; they are now recorded.
+- Battery temperature falls back to the "gas gauge battery" thermal sensors
+  when the battery service omits `Temperature`, and the Info panel shows "—"
+  instead of a misleading 0.0 °C when no reading is available.
+
 ## [1.3.0] — 2026-09-06
 
 ### Added

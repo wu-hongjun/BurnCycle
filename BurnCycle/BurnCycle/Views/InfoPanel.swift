@@ -17,7 +17,8 @@ struct InfoPanel: View {
             }
             infoRow("Battery Health (Apple)", "\(battery.healthPercent)%")
             infoRow("Charge Cycles", "\(battery.cycleCount)")
-            infoRow("Temperature", String(format: "%.1f °C", battery.temperature))
+            infoRow("Temperature", battery.temperature > 0
+                ? String(format: "%.1f °C", battery.temperature) : "—")
             infoRow("Voltage", String(format: "%.3f V", battery.voltage))
             infoRow("Serial", battery.serial.isEmpty ? "—" : battery.serial)
             if battery.isPluggedIn {

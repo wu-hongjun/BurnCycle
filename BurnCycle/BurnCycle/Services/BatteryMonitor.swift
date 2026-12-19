@@ -42,6 +42,8 @@ final class BatteryMonitor: ObservableObject {
     // Throttle for `system_profiler` reads. Battery health changes at most once per
     // week, so spawning a subprocess every 60s is wasteful.
     private var lastHealthRead: Date = .distantPast
+    /// Fallback temperature source when AppleSmartBattery omits `Temperature`.
+    private let thermalSensor = BatteryThermalSensor()
     private let healthMinInterval: TimeInterval = 60 * 60   // 1 hour
 
     init() {
@@ -165,8 +167,12 @@ final class BatteryMonitor: ObservableObject {
         }
 
         // Temperature (centidegrees → °C)
+        // Newer Macs (M4 Max / macOS 27) omit this key; fall back to the
+        // battery HID thermal sensors. Left unchanged if neither is available.
         if let temp = IORegistry.property(service, "Temperature") as? Int {
             temperature = Double(temp) / 100.0
+        } else if let celsius = thermalSensor.readCelsius() {
+            temperature = celsius
         }
 
         // Voltage (mV → V)
@@ -184,7 +190,7 @@ final class BatteryMonitor: ObservableObject {
         }
 
         // Current capacity in mAh
-        if let raw = IORegistry.property(service, "AppleRawCurrentCapacity") as? Int {
+        if let raw = IORegistry.batteryInt(service, "AppleRawCurrentCapacity") {
             currentCapacityMAh = raw
         }
     }
@@ -206,10 +212,11 @@ final class BatteryMonitor: ObservableObject {
         if let s = dict["Serial"] as? String {
             serial = s
         }
-        if let dc = dict["DesignCapacity"] as? Int {
+        // Capacity keys may live only inside `BatteryData` on newer Macs.
+        if let dc = IORegistry.batteryInt(dict, "DesignCapacity") {
             designCapacityMAh = dc
         }
-        if let fc = dict["AppleRawMaxCapacity"] as? Int {
+        if let fc = IORegistry.batteryInt(dict, "AppleRawMaxCapacity") {
             fullChargeCapacityMAh = fc
         }
     }

@@ -11,4 +11,20 @@ enum IORegistry {
         }
         return value.takeRetainedValue()
     }
+
+    /// Reads an integer AppleSmartBattery key, falling back to the nested
+    /// `BatteryData` dictionary. Newer firmware/macOS (seen on M4 Max, macOS 27)
+    /// no longer publishes `AppleRawCurrentCapacity`, `AppleRawMaxCapacity` or
+    /// `DesignCapacity` at the top level — only inside `BatteryData`.
+    static func batteryInt(_ service: io_service_t, _ key: String) -> Int? {
+        if let value = property(service, key) as? Int { return value }
+        let batteryData = property(service, "BatteryData") as? [String: Any]
+        return batteryData?[key] as? Int
+    }
+
+    /// Same lookup over an already-copied full property dictionary.
+    static func batteryInt(_ dict: [String: Any], _ key: String) -> Int? {
+        if let value = dict[key] as? Int { return value }
+        return (dict["BatteryData"] as? [String: Any])?[key] as? Int
+    }
 }
