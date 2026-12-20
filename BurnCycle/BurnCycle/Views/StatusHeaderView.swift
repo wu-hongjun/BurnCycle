@@ -42,8 +42,10 @@ struct StatusHeaderView: View {
                 Spacer()
                 Text("CPU \(String(format: "%.0f%%", system.cpuUsage))")
                 Text("GPU \(String(format: "%.0f%%", system.gpuUsage))")
-                Text("\(String(format: "%.1f", system.powerWatts))W")
+                Text("\(String(format: "%.1f", system.systemWatts))W")
                     .fontWeight(.medium)
+                    .help("Whole-system power draw (updated by macOS about once a minute)")
+                    .accessibilityLabel("System power \(String(format: "%.1f", system.systemWatts)) watts")
             }
             .font(.caption)
             .foregroundColor(.secondary)

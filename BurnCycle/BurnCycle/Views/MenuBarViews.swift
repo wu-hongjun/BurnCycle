@@ -76,11 +76,16 @@ struct MenuBarPopover: View {
             Grid(horizontalSpacing: 18, verticalSpacing: 10) {
                 GridRow {
                     metric(title: "CPU", value: cpuText, icon: "cpu")
-                    metric(title: "Temperature", value: temperatureText,
-                           icon: "thermometer.medium")
+                    metric(title: "GPU", value: gpuText, icon: "square.stack.3d.up")
                 }
                 GridRow {
-                    metric(title: "Battery power", value: powerText, icon: "bolt")
+                    metric(title: "System power", value: systemPowerText, icon: "bolt")
+                    metric(title: "Battery power", value: batteryPowerText,
+                           icon: "minus.plus.batteryblock")
+                }
+                GridRow {
+                    metric(title: "Temperature", value: temperatureText,
+                           icon: "thermometer.medium")
                     metric(title: etaTitle, value: etaText, icon: "clock")
                 }
                 GridRow {
@@ -176,9 +181,19 @@ struct MenuBarPopover: View {
         return String(format: "%.1f°C", battery.temperature)
     }
 
-    private var powerText: String {
-        guard system.powerWatts > 0 else { return "—" }
-        return String(format: "%.1f W", system.powerWatts)
+    private var gpuText: String {
+        String(format: "%.0f%%", system.gpuUsage)
+    }
+
+    private var systemPowerText: String {
+        guard system.systemWatts > 0 else { return "—" }
+        return String(format: "%.1f W", system.systemWatts)
+    }
+
+    /// Signed: + while charging, − while draining.
+    private var batteryPowerText: String {
+        guard abs(system.batteryWatts) >= 0.05 else { return "0 W" }
+        return String(format: "%+.1f W", system.batteryWatts)
     }
 
     private var healthText: String {
@@ -212,7 +227,7 @@ struct MenuBarPopover: View {
         let targetPercent: Double
         let remainingMAh: Double
         let fullCapacity = Double(battery.fullChargeCapacityMAh)
-        guard fullCapacity > 0, battery.voltage > 0, system.powerWatts >= 0.5 else {
+        guard fullCapacity > 0, battery.voltage > 0, abs(system.batteryWatts) >= 0.5 else {
             return "Calculating…"
         }
 
@@ -233,7 +248,8 @@ struct MenuBarPopover: View {
             return "—"
         }
 
-        let currentMA = system.powerWatts / battery.voltage * 1_000
+        // Battery power (not system draw) sets the rate the charge level moves.
+        let currentMA = abs(system.batteryWatts) / battery.voltage * 1_000
         guard currentMA > 0 else { return "Calculating…" }
         let minutes = max(1, Int((remainingMAh / currentMA * 60).rounded()))
         if minutes < 60 { return "\(minutes)m" }

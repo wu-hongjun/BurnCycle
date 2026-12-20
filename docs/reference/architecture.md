@@ -103,8 +103,13 @@ Sources used:
   `OFF`/`IDLE`/`DOWN` as inactive. Falls back to `AGXAccelerator`'s
   `PerformanceStatistics.Device Utilization %` if IOReport isn't available
   (`updateGPUFallback`).
-- **Power**: targeted `Voltage` + `Amperage` reads from `AppleSmartBattery`
-  (`updatePower`, `SystemMonitor.swift:231`) — no full-dictionary copy (F-02).
+- **Power**: targeted reads from `AppleSmartBattery` (`updatePower`) — no
+  full-dictionary copy (F-02). `systemWatts` is the whole-system draw from
+  `PowerTelemetryData.SystemLoad` (on AC: adapter input minus battery charging);
+  `batteryWatts` is signed `Voltage` × `Amperage` (+ charging, − draining) and
+  drives the menu-bar ETA. Macs without `PowerTelemetryData` fall back to
+  |`batteryWatts`| for system draw. The battery firmware refreshes these values
+  about once a minute, so the app's 3 s poll repeats a value until then.
 
 Refresh interval: 3 s (`startMonitoring`, `SystemMonitor.swift:74`).
 

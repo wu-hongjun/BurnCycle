@@ -40,12 +40,20 @@ func IOReportStateGetResidency(_ channel: CFDictionary, _ index: Int32) -> Int64
 ///  - GPU usage: IOReport "GPU Stats / GPU Performance States" residency
 ///    (with an AGXAccelerator `PerformanceStatistics` fallback when the private
 ///    IOReport entry points are unavailable).
-///  - Power: instantaneous V × I from `AppleSmartBattery` (negative when draining).
+///  - Power: whole-system draw from `AppleSmartBattery.PowerTelemetryData`
+///    (`SystemLoad`), plus signed battery power V × I (+ charging, − draining).
+///    The battery firmware refreshes both roughly once a minute.
 @MainActor
 final class SystemMonitor: ObservableObject {
     @Published var cpuUsage: Double = 0
     @Published var gpuUsage: Double = 0
-    @Published var powerWatts: Double = 0
+    /// Power the whole computer is consuming, in W, regardless of whether it comes
+    /// from the adapter or the battery. Falls back to |batteryWatts| on Macs whose
+    /// battery doesn't publish `PowerTelemetryData`.
+    @Published var systemWatts: Double = 0
+    /// Power flowing into (+) or out of (−) the battery, in W. On AC this is only
+    /// the charge rate, not what the computer draws.
+    @Published var batteryWatts: Double = 0
 
     // nonisolated(unsafe): written only on the main actor; read once in `deinit`.
     private nonisolated(unsafe) var timer: Timer?
@@ -239,7 +247,7 @@ final class SystemMonitor: ObservableObject {
         guard service != IO_OBJECT_NULL else { return }
         defer { IOObjectRelease(service) }
 
-        // F-02: read only Voltage and Amperage via targeted IORegistry reads
+        // F-02: read only the keys needed via targeted IORegistry reads
         // instead of copying the entire AppleSmartBattery dictionary every 3s.
         guard let voltage = IORegistry.property(service, "Voltage") as? Int else { return }
 
@@ -251,7 +259,16 @@ final class SystemMonitor: ObservableObject {
         } else {
             return
         }
-        let watts = abs(Double(amperage) * Double(voltage)) / 1_000_000
-        powerWatts = (watts * 10).rounded() / 10
+        let signedBatteryWatts = Double(amperage) * Double(voltage) / 1_000_000
+        batteryWatts = (signedBatteryWatts * 10).rounded() / 10
+
+        // SystemLoad (mW) = total system consumption; on AC it equals adapter
+        // input minus battery charging power.
+        let telemetry = IORegistry.property(service, "PowerTelemetryData") as? [String: Any]
+        if let loadMilliwatts = telemetry?["SystemLoad"] as? Int, loadMilliwatts > 0 {
+            systemWatts = (Double(loadMilliwatts) / 100).rounded() / 10
+        } else {
+            systemWatts = abs(batteryWatts)
+        }
     }
 }

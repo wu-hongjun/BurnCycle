@@ -49,7 +49,7 @@ Thresholds are clamped to keep a minimum **5% gap** even if you drag the sliders
 The main window shows:
 
 - **Row 1**: Battery %, health, cycle count
-- **Row 2**: Cycle state, CPU %, GPU %, power draw
+- **Row 2**: Cycle state, CPU %, GPU %, whole-system power draw
 - **Row 3**: Load status (when active)
 
 Three panels:

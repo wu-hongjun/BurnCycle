@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The power figure in the main window now shows the whole computer's power
+  draw (`PowerTelemetryData.SystemLoad`). It previously showed battery
+  voltage × current, which on AC is only the battery's charge rate, so a Mac
+  drawing ~75 W from the charger could read as a few watts.
+
+### Changed
+
+- The menu-bar dashboard shows **System power** and a signed **Battery power**
+  (+ charging, − draining) side by side, and adds GPU usage.
+
 ## [1.3.1] — 2026-12-19
 
 ### Fixed
