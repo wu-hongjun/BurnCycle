@@ -3,7 +3,7 @@ import SwiftUI
 /// Settings panel extracted from MainView: battery thresholds, outlet-control
 /// shortcuts, behavior toggles, and the collapsible Load Generation / Advanced
 /// section. Owns the threshold draft state so typing an intermediate value
-/// doesn't drive the engine until "Save".
+/// doesn't drive the engine until "Save Thresholds".
 struct SettingsPanel: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var charging: ChargingController
@@ -13,9 +13,8 @@ struct SettingsPanel: View {
 
     @State private var showAdvanced = false
 
-    // Draft threshold values for the Settings input boxes. They hold the user's
-    // edits until "Save" commits them to AppSettings, so typing an intermediate
-    // value (e.g. "8" on the way to "80") doesn't momentarily drive the engine.
+    // Keep drafts separate from AppSettings so typing an intermediate value
+    // (e.g. "8" on the way to "80") doesn't momentarily drive the engine.
     @State private var upperDraft = 90
     @State private var lowerDraft = 5
     @State private var thresholdError: String?
@@ -39,7 +38,7 @@ struct SettingsPanel: View {
         let upper = min(max(upperDraft, 50), 100)
         let lower = min(max(lowerDraft, 5), 50)
         guard Double(upper) >= Double(lower) + AppSettings.minThresholdGap else {
-            thresholdError = "Charge must be at least \(Int(AppSettings.minThresholdGap))% above drain."
+            thresholdError = "‘Charge to’ must be at least \(Int(AppSettings.minThresholdGap)) percentage points above ‘Drain to’."
             return
         }
         settings.upperThreshold = Double(upper)
@@ -54,8 +53,12 @@ struct SettingsPanel: View {
             // -- Battery Thresholds --
             HStack(spacing: 4) {
                 Text("Battery Thresholds").font(.caption).fontWeight(.semibold).foregroundColor(.secondary)
-                InfoButton(text: "BurnCycle charges up to ‘Charge to’, then drains down to ‘Drain to’, repeating. ‘Charge to’ must be at least 5% above ‘Drain to’. Press Save to apply.")
+                InfoButton(text: "BurnCycle charges to the upper limit (50–100%), then drains to the lower limit (5–50%) and repeats. When you save, values outside these ranges are adjusted to the nearest limit. ‘Charge to’ must be at least \(Int(AppSettings.minThresholdGap)) percentage points above ‘Drain to’.")
                 Spacer()
+                Button("Save Thresholds") { saveThresholds() }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(!thresholdsDirty)
             }
             HStack(spacing: 12) {
                 HStack(spacing: 4) {
@@ -75,10 +78,6 @@ struct SettingsPanel: View {
                     Text("%")
                 }
                 Spacer()
-                Button("Save") { saveThresholds() }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(!thresholdsDirty)
             }
             if let thresholdError {
                 Text(thresholdError)
@@ -89,7 +88,7 @@ struct SettingsPanel: View {
             // -- Outlet Control --
             HStack(spacing: 4) {
                 Text("Outlet Control").font(.caption).fontWeight(.semibold).foregroundColor(.secondary)
-                InfoButton(text: "Names of the Apple Shortcuts that switch your smart outlet. ‘Start’ must turn power ON, ‘Stop’ must turn it OFF. Tap Test to confirm each one actually toggles the outlet.")
+                InfoButton(text: "Each test runs the named Apple shortcut. ‘Start’ should turn the outlet on and ‘Stop’ should turn it off.")
                 Spacer()
             }
 
@@ -98,9 +97,10 @@ struct SettingsPanel: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 4) {
                             Text("Start").font(.caption)
-                            Button("Test") {
+                            Button("Test On") {
                                 charging.testStartCharging(shortcutName: settings.startChargingShortcut)
                             }
+                            .accessibilityLabel("Test Start shortcut")
                             .buttonStyle(.bordered).controlSize(.mini)
                             .disabled(charging.isRunningShortcut)
                         }
@@ -110,9 +110,10 @@ struct SettingsPanel: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 4) {
                             Text("Stop").font(.caption)
-                            Button("Test") {
+                            Button("Test Off") {
                                 charging.testStopCharging(shortcutName: settings.stopChargingShortcut)
                             }
+                            .accessibilityLabel("Test Stop shortcut")
                             .buttonStyle(.bordered).controlSize(.mini)
                             .disabled(charging.isRunningShortcut)
                         }
@@ -202,9 +203,9 @@ struct SettingsPanel: View {
                         if settings.selectedLoadMethod == .mine {
                             VStack(alignment: .leading) {
                                 HStack(spacing: 4) {
-                                    Text("XMR Wallet (empty = default)")
+                                    Text("XMR Wallet (empty = developer donation)")
                                         .font(.caption).foregroundColor(.secondary)
-                                    InfoButton(text: "Your Monero payout address. Leave empty to mine to the developer’s donation wallet (the status line shows when the donation wallet is active).")
+                                    InfoButton(text: "Enter your Monero payout address. If you leave it blank, mining rewards go to the developer’s donation wallet. Changes take effect the next time mining starts.")
                                     Spacer()
                                 }
                                 TextField("Wallet address", text: $settings.walletAddress)
@@ -239,9 +240,7 @@ struct SettingsPanel: View {
                         }
 
                         if engine.loadThrottled {
-                            Label("Load paused — system busy (CPU/GPU > 80%)",
-                                  systemImage: "exclamationmark.triangle.fill")
-                                .font(.caption).foregroundColor(.orange)
+                            LoadPausedLabel()
                         }
                     } else {
                         Text("Turn on “Generate load while draining” to pick a load method.")
