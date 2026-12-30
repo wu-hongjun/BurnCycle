@@ -17,21 +17,21 @@ When the **Generate load** toggle is enabled, the app generates load during the 
 - **Stress Test** (default) — built-in CPU + GPU stress via native Swift/Metal, works offline
 - **Mine XMR** — bundled xmrig mines Monero (CPU + GPU via OpenCL), needs internet
 
-Load is smart — it auto-throttles when system is already under heavy load (>80% CPU/GPU) from other applications.
+BurnCycle pauses load generation when CPU or GPU usage stays high.
 
 ## Features
 
 - **Automatic battery cycling** via HomeKit smart outlet (Apple Shortcuts)
 - **Two load methods**: built-in offline stress test, or XMR mining
 - **Preflight outlet test** — verifies the shortcut actually controls the only AC source (catches Thunderbolt docks, broken shortcuts, missing cable). Cached for 30 min after a successful run; a *Re-test outlet on next Start* button forces a fresh check.
-- **Smart load detection** — auto-throttles when other apps are heavy (>80% CPU/GPU), with hysteresis to avoid flapping
+- **Smart load detection** — pauses after three consecutive CPU or GPU readings at or above 95% and waits for both to fall below 80% before resuming
 - **Multi-layer safety**
     - Emergency charge at 3% — fires regardless of cycle state while running, with a one-shot idle safeguard even when stopped
     - Retry-forever cadence (~60s) on shortcut failure, naming a second power source / Thunderbolt dock if detected
     - Safety margin stops load 3% above the lower threshold
     - Charging-stall watchdog warns (non-fatal) after 90 min stuck below the upper threshold (macOS Optimized Battery Charging may cap at 80%)
     - Refuses to start on a desktop Mac with no internal battery
-    - Threshold sliders are clamped so upper > lower with a 5% gap
+    - **Save Thresholds** requires a gap of at least 5 percentage points
 - **Detailed battery info** — capacity (mAh), Real vs Apple-reported health, serial, voltage, temperature, charger wattage
 - **History tab** — persistent log of cycle count, capacity, and health over time
 - **Real-time monitoring** — battery %, CPU %, GPU % (via IOReport, matches mactop), power draw
@@ -95,7 +95,7 @@ setup.
 
 1. Launch the app
 2. Click **Settings** and verify your shortcut names match (default: "Start Charging" / "Stop Charging")
-3. Use the **Test** buttons to verify your shortcuts toggle the outlet
+3. Use **Test On** and **Test Off** to verify your shortcuts toggle the outlet
 4. Choose load method (default: Stress Test) and toggle on if desired
 5. Click **Start** (or press ⌘↩) — the app runs a preflight test and begins cycling
 
@@ -132,8 +132,8 @@ BurnCycle/
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| Charge to | 90% | Upper threshold — stop charging. Clamped to at least lower + 5%. |
-| Drain to | 5% | Lower threshold — start charging. Clamped to at most upper − 5%. |
+| Charge to | 90% | Stop charging and start draining (50–100%). |
+| Drain to | 5% | Start charging again (5–50%). |
 | Generate load | ON | Enable load during drain phase |
 | Method | Stress Test | Stress Test or Mine XMR |
 | Wallet | (built-in) | Custom XMR wallet (empty = developer's donation wallet — see Privacy below) |

@@ -7,18 +7,19 @@ via an App-level `@AppStorage` mirror.
 
 ## Battery Thresholds
 
-| Setting | UserDefaults key | Default | Range / step | Description |
+| Setting | UserDefaults key | Default | Range | Description |
 |---------|------------------|---------|--------------|-------------|
-| Charge to | `upperThreshold` | `90` | 50–100, step 5 | Upper threshold — outlet turns off, draining begins |
-| Drain to  | `lowerThreshold` | `5`  | 5–50, step 5  | Lower threshold — outlet turns on, charging begins |
+| Charge to | `upperThreshold` | `90` | 50–100% | Upper threshold — outlet turns off, draining begins |
+| Drain to  | `lowerThreshold` | `5`  | 5–50% | Lower threshold — outlet turns on, charging begins |
 
-### Effective thresholds (≥5 % gap clamp)
+**Save Thresholds** adjusts each value to the nearest limit if it falls outside
+its range. If the resulting gap is less than 5 percentage points, neither
+value is saved. Shortcut names and toggles save automatically.
 
-The engine never compares against the raw slider values. `AppSettings`
-exposes `effectiveLowerThreshold` and `effectiveUpperThreshold` which clamp
-the pair to a minimum 5 % gap (`AppSettings.minThresholdGap`), so a
-mis-ordered slider drag can't drive charging and draining to the same
-percentage:
+### Effective thresholds
+
+The engine also enforces the minimum gap (`AppSettings.minThresholdGap`)
+when reading stored values.
 
 - `effectiveLowerThreshold = min(lowerThreshold, upperThreshold - 5)`
 - `effectiveUpperThreshold = max(upperThreshold, lowerThreshold + 5)`
@@ -77,9 +78,9 @@ with status `"xmrig integrity check failed"` (H-1, fails closed).
 | Start Charging Shortcut | `startChargingShortcut` | `"Start Charging"` | Apple Shortcut that turns outlet ON |
 | Stop Charging Shortcut  | `stopChargingShortcut`  | `"Stop Charging"`  | Apple Shortcut that turns outlet OFF |
 
-Both fields have a **Test** button that runs the shortcut once (with
-`force: true`). Empty / whitespace-only names are rejected before spawning;
-control characters and newlines are rejected defensively (M2/M-4).
+**Test On** runs the Start shortcut and **Test Off** runs the Stop shortcut.
+Both bypass the cooldown (`force: true`). BurnCycle rejects blank names and
+names containing control characters or newlines before running a shortcut.
 
 While the engine is running, a hint reads *"Shortcut name changes apply on
 the next charge/drain phase."*

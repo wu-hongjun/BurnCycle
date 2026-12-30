@@ -85,8 +85,8 @@ open /Applications/BurnCycle.app
 
 1. Click **Settings**
 2. Verify shortcut names match yours (default: "Start Charging" / "Stop Charging")
-3. Use the **Test** buttons to confirm your outlet toggles
-4. Adjust thresholds if desired (default: charge to 90%, drain to 5%; a ≥5% gap is enforced)
+3. Use **Test On** and **Test Off** to confirm your outlet toggles
+4. If you change the defaults (charge to 90%, drain to 5%), click **Save Thresholds**
 5. Pick a load method (default: **Stress Test**, offline). Mining is opt-in via the *Method* picker.
 6. Click **Start** (or press **⌘↩**) — BurnCycle runs a preflight outlet test and begins cycling
 

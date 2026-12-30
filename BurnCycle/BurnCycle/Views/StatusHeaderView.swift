@@ -61,8 +61,7 @@ struct StatusHeaderView: View {
                         Label(stress.status, systemImage: "bolt.trianglebadge.exclamationmark")
                             .foregroundColor(.orange)
                     } else if engine.loadThrottled {
-                        Label("Throttled (system busy)", systemImage: "exclamationmark.triangle.fill")
-                            .foregroundColor(.orange)
+                        LoadPausedLabel()
                     }
                     Spacer()
                     if engine.cycleCount > 0 {

@@ -3,7 +3,7 @@ import Charts
 
 /// History panel extracted from MainView: a Swift Charts plot of battery health %
 /// and full-charge capacity over cycle count (with a hover readout and rule), plus
-/// a scrolling table of recorded entries and a "Clear All" action. The chart-scale
+/// a scrolling table of recorded entries and a "Delete All History" action. The chart-scale
 /// helpers below keep the two series aligned on a single Y axis.
 struct HistoryPanel: View {
     @ObservedObject var history: HistoryRecorder
@@ -29,20 +29,20 @@ struct HistoryPanel: View {
             // so a single chart keeps both series perfectly aligned, with the
             // trailing axis de-normalizing the ticks back to mAh.
             if chartEntries.count >= 2 {
-                // Hover readout — reflects the entry under the cursor. Fixed
-                // height so the layout doesn't jump as it appears/clears.
+                // Default to the latest plotted entry until the cursor selects one.
                 HStack(spacing: 8) {
-                    if let e = hoverEntry {
+                    if let e = hoverEntry ?? chartEntries.last {
+                        if hoverEntry == nil {
+                            Text("Latest").foregroundStyle(.secondary)
+                        }
                         Text("Cycle \(e.cycleCount)").fontWeight(.semibold)
                         Text("\(e.fullChargeCapacityMAh) mAh").foregroundStyle(.blue)
                         Text("\(e.healthPercent)%").foregroundStyle(.green)
                         Spacer()
-                        Text(e.timestamp.formatted(date: .abbreviated, time: .shortened))
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text("Hover the chart for exact values")
-                            .foregroundStyle(.secondary)
-                        Spacer()
+                        if hoverEntry != nil {
+                            Text(e.timestamp.formatted(date: .abbreviated, time: .shortened))
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
                 .font(.caption2)
@@ -162,11 +162,13 @@ struct HistoryPanel: View {
                 }
                 .frame(height: scrollHeight)
 
+                let count = history.entries.count
+                let entryNoun = count == 1 ? "entry" : "entries"
                 HStack {
-                    Text("\(history.entries.count) entries")
+                    Text("\(count) \(entryNoun)")
                         .font(.caption2).foregroundColor(.secondary)
                     Spacer()
-                    Button("Clear All") {
+                    Button("Delete All History") {
                         showClearConfirm = true
                     }
                     .buttonStyle(.bordered).controlSize(.mini)
@@ -174,12 +176,12 @@ struct HistoryPanel: View {
                     .confirmationDialog("Delete all history?",
                                         isPresented: $showClearConfirm,
                                         titleVisibility: .visible) {
-                        Button("Delete All Entries", role: .destructive) {
+                        Button("Delete All History", role: .destructive) {
                             history.clearAll()
                         }
                         Button("Cancel", role: .cancel) { }
                     } message: {
-                        Text("This permanently removes all recorded battery health history. This cannot be undone.")
+                        Text("This permanently deletes \(count) battery health \(entryNoun) from BurnCycle. Your battery’s hardware cycle count won’t change.")
                     }
                 }
             }
